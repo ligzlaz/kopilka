@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#115e59">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Копилка">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Копилка</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;
+  --accent:#0f766e;--accent-soft:#ccfbf1;--danger:#dc2626;--warn:#d97706;--ok:#16a34a;
+  --chip:#eef2f7;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1120;--card:#151c2c;--text:#e5e7eb;--muted:#94a3b8;--line:#243047;
+    --accent:#2dd4bf;--accent-soft:#123b3a;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;--chip:#1e293b}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 84px)}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}.small{font-size:13px}
+.big{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat .lbl{font-size:12px;color:var(--muted)}.stat .val{font-weight:650;font-size:17px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--chip);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){button.primary{color:#042f2e}}
+button.danger{background:transparent;color:var(--danger)}
+button.link{background:none;padding:4px;color:var(--accent)}
+button.full{width:100%}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{flex:1;padding:8px;background:none}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 10px;border-radius:999px;background:var(--chip);font-size:14px}
+.chip.on{background:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{color:#042f2e}}
+.amount-in{font-size:28px;font-weight:700;text-align:center;padding:12px}
+.daygrp{margin-top:6px}
+.dayhdr{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:8px 2px 4px}
+.tx{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .ic{width:32px;height:32px;border-radius:9px;background:var(--chip);display:grid;place-items:center;flex:none}
+.tx .main{flex:1;min-width:0}
+.tx .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t2{font-size:12px;color:var(--muted)}
+.tx .amt{font-weight:600;white-space:nowrap}
+.inc{color:var(--ok)}
+.bar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.warn>i{background:var(--warn)}.bar.over>i{background:var(--danger)}
+.catrow{padding:10px 0;border-bottom:1px solid var(--line)}
+.catrow:last-child{border-bottom:0}
+.banner{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.banner.warn{background:#fef3c7;color:#78350f}
+@media (prefers-color-scheme:dark){.banner.warn{background:#3b2f0b;color:#fde68a}}
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.monthnav b{font-size:18px}
+.monthnav button{background:none;font-size:22px;padding:4px 12px;color:var(--accent)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav.tabs button{flex:1;background:none;font-size:11px;color:var(--muted);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:20px}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,440px);background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+table.prev{width:100%;border-collapse:collapse;font-size:12px}
+table.prev td{padding:4px;border-bottom:1px solid var(--line);vertical-align:top}
+.hidden{display:none!important}
+.empty{text-align:center;color:var(--muted);padding:18px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs">
+  <button data-tab="tx"><span>🧾</span>Траты</button>
+  <button data-tab="budget"><span>📊</span>Бюджет</button>
+  <button data-tab="goal"><span>🎯</span>Цель</button>
+  <button data-tab="more"><span>⚙️</span>Ещё</button>
+</nav>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<input type="file" id="fileCsv" accept=".csv,text/csv,text/plain" class="hidden">
+<input type="file" id="fileJson" accept=".json,application/json" class="hidden">
+
+<script>
+'use strict';
+/* ================== Хранилище (только localStorage на устройстве) ================== */
+const KEY = 'kopilka.v1';
+const DEF_CATS = [
+  ['food','Продукты','🛒'],['cafe','Кафе и еда','☕'],['transport','Транспорт','🚌'],
+  ['home','Жильё и счета','🏠'],['subs','Связь и подписки','📱'],['fun','Развлечения','🎉'],
+  ['health','Здоровье','💊'],['shop','Покупки','🛍️'],['travel','Поездки','✈️'],['other','Другое','📦']
+].map(([id,name,emoji]) => ({id,name,emoji,limit:0}));
+
+function defaults(){
+  return {
+    v:1, tx:[], cats:DEF_CATS.map(c=>({...c})), rules:[],
+    goal:{name:'Переезд', target:15000, start:0, monthly:450, deadline:'2027-09', deposits:[]},
+    csvMap:null, lastBackup:null
+  };
+}
+let S;
+try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
+catch(e){ S = defaults(); }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ alert('Не удалось сохранить данные: ' + e.message); }
+}
+
+/* ================== Утилиты ================== */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtE = new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',maximumFractionDigits:2});
+const money = n => fmtE.format(Math.round((n||0)*100)/100);
+const r2 = n => Math.round(n*100)/100;
+const pad = n => String(n).padStart(2,'0');
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const monthOf = iso => iso.slice(0,7);
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTHS_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const monthLabel = ym => { const [y,m]=ym.split('-').map(Number); return `${MONTHS[m-1]} ${y}`; };
+const dayLabel = iso => { const [y,m,d]=iso.split('-').map(Number); const t=todayISO();
+  if (iso===t) return 'Сегодня'; return `${d} ${MONTHS_G[m-1]}${y!==Number(t.slice(0,4))?' '+y:''}`; };
+const shiftMonth = (ym, k) => { let [y,m]=ym.split('-').map(Number); m+=k; while(m<1){m+=12;y--} while(m>12){m-=12;y++} return `${y}-${pad(m)}`; };
+const monthsBetween = (a,b) => { const [y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number); return (y2-y1)*12+(m2-m1); };
+const catById = id => S.cats.find(c=>c.id===id);
+
+function parseAmount(s){
+  if (typeof s === 'number') return s;
+  s = String(s||'').replace(/[\s €$]|EUR|AUD/gi,'');
+  if (!s) return NaN;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc>-1 && ld>-1){ if (lc>ld) s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/,/g,''); }
+  else if (lc>-1) s=s.replace(',','.');
+  return parseFloat(s);
+}
+function parseDate(s){
+  s = String(s||'').trim();
+  let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m = s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2,4})/);
+  if (m){ let y=m[3].length===2?'20'+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; }
+  return null;
+}
+
+/* ================== Состояние UI ================== */
+const UI = { tab:'tx', month:monthOf(todayISO()), type:'exp', cat:null, onlyUncat:false, csv:null };
+
+/* ================== Расчёты ================== */
+function monthStats(ym){
+  let spent=0, income=0, byCat={}, uncat=0;
+  for (const t of S.tx){ if (monthOf(t.date)!==ym) continue;
+    if (t.type==='inc') income+=t.amount;
+    else { spent+=t.amount; const k=t.cat||'_none'; byCat[k]=(byCat[k]||0)+t.amount; if(!t.cat) uncat++; } }
+  const saved = S.goal.deposits.filter(d=>monthOf(d.date)===ym).reduce((a,d)=>a+d.amount,0);
+  return {spent:r2(spent), income:r2(income), saved:r2(saved), free:r2(income-spent-saved), byCat, uncat};
+}
+function goalStats(){
+  const g=S.goal, saved=r2((+g.start||0)+g.deposits.reduce((a,d)=>a+d.amount,0));
+  const remaining=Math.max(0,r2(g.target-saved));
+  const nowM=monthOf(todayISO());
+  const monthsLeft=Math.max(1, monthsBetween(nowM, g.deadline)+1);
+  const needPerMonth=remaining/monthsLeft;
+  const etaMonths = g.monthly>0 ? Math.ceil(remaining/g.monthly) : null;
+  const eta = etaMonths===null ? null : shiftMonth(nowM, Math.max(0,etaMonths-1));
+  return {saved, remaining, pct:g.target>0?Math.min(100,saved/g.target*100):0, monthsLeft, needPerMonth, eta};
+}
+
+/* ================== Рендер ================== */
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===UI.tab));
+  const views = {tx:viewTx, budget:viewBudget, goal:viewGoal, more:viewMore};
+  $('#app').innerHTML = views[UI.tab]();
+  bind();
+}
+function monthNav(){
+  return `<div class="monthnav"><button data-act="mprev">‹</button><b>${monthLabel(UI.month)}</b><button data-act="mnext">›</button></div>`;
+}
+function banners(){
+  let h='';
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!standalone) h+=`<div class="banner warn">Откройте в Safari → «Поделиться» → «На экран „Домой“». Только так данные не будут удаляться системой и приложение заработает офлайн.</div>`;
+  const days = S.lastBackup ? (Date.now()-S.lastBackup)/864e5 : Infinity;
+  if (S.tx.length>20 && days>30) h+=`<div class="banner">Резервной копии не было больше 30 дней. <button class="link" data-act="backup">Сделать сейчас</button></div>`;
+  return h;
+}
+function txRow(t){
+  const c = t.cat ? catById(t.cat) : null;
+  const icon = t.type==='inc' ? '💶' : (c?c.emoji:'❔');
+  const title = t.note || (t.type==='inc'?'Доход':(c?c.name:'Без категории'));
+  const sub = t.type==='inc' ? 'Доход' : (c?c.name:'Без категории');
+  return `<div class="tx" data-act="edittx" data-id="${t.id}"><div class="ic">${icon}</div>
+    <div class="main"><div class="t1">${esc(title)}</div><div class="t2">${esc(sub)}${t.src==='csv'?' · банк':''}</div></div>
+    <div class="amt ${t.type==='inc'?'inc':''}">${t.type==='inc'?'+':'−'}${money(t.amount)}</div></div>`;
+}
+function viewTx(){
+  const st = monthStats(UI.month);
+  let list = S.tx.filter(t=>monthOf(t.date)===UI.month);
+  if (UI.onlyUncat) list = list.filter(t=>t.type==='exp' && !t.cat);
+  list.sort((a,b)=>b.date.localeCompare(a.date) || (b.ts||0)-(a.ts||0));
+  const groups = {};
+  for (const t of list) (groups[t.date] ||= []).push(t);
+  const chips = S.cats.map(c=>`<button type="button" class="chip ${UI.cat===c.id?'on':''}" data-act="pickcat" data-id="${c.id}">${c.emoji} ${esc(c.name)}</button>`).join('');
+  return banners() + monthNav() + `
+  <div class="card"><div class="grid2">
+    <div class="stat"><div class="lbl">Потрачено</div><div class="val">${money(st.spent)}</div></div>
+    <div class="stat"><div class="lbl">Доход</div><div class="val inc">${money(st.income)}</div></div>
+    <div class="stat"><div class="lbl">Отложено</div><div class="val">${money(st.saved)}</div></div>
+    <div class="stat"><div class="lbl">Свободно</div><div class="val" style="color:${st.free<0?'var(--danger)':'inherit'}">${money(st.free)}</div></div>
+  </div></div>
+  <div class="card">
+    <div class="seg" style="margin-bottom:10px"><button type="button" class="${UI.type==='exp'?'on':''}" data-act="type" data-v="exp">Расход</button><button type="button" class="${UI.type==='inc'?'on':''}" data-act="type" data-v="inc">Доход</button></div>
+    <input id="qAmt" class="amount-in" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
+    ${UI.type==='exp'?`<div class="chips" style="margin-top:10px">${chips}</div>`:''}
+    <div class="row" style="margin-top:10px"><input id="qNote" placeholder="Комментарий" autocomplete="off"><input id="qDate" type="date" value="${todayISO()}" style="max-width:150px"></div>
+    <button class="primary full" style="margin-top:10px" data-act="add">Добавить</button>
+  </div>
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">Операции</h2>
+      ${st.uncat||UI.onlyUncat?`<button class="link small" data-act="uncat">${UI.onlyUncat?'Показать все':`Без категории: ${st.uncat}`}</button>`:''}</div>
+    ${list.length? Object.keys(groups).map(d=>{ const sum=groups[d].filter(t=>t.type==='exp').reduce((a,t)=>a+t.amount,0);
+      return `<div class="daygrp"><div class="dayhdr"><span>${dayLabel(d)}</span><span>${sum?'−'+money(sum):''}</span></div>${groups[d].map(txRow).join('')}</div>`; }).join('')
+      : `<div class="empty">${UI.onlyUncat?'Всё разобрано 👌':'Пока пусто'}</div>`}
+  </div>`;
+}
+function viewBudget(){
+  const st = monthStats(UI.month);
+  const limited = S.cats.filter(c=>c.limit>0);
+  const totalLimit = limited.reduce((a,c)=>a+c.limit,0);
+  const spentLimited = limited.reduce((a,c)=>a+(st.byCat[c.id]||0),0);
+  const isNow = UI.month===monthOf(todayISO());
+  const d = new Date(); const daysInM = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  const daysLeft = daysInM - d.getDate() + 1;
+  const left = totalLimit - spentLimited;
+  const bar = (spent,limit)=>{ if(!limit) return ''; const p=spent/limit*100; return `<div class="bar ${p>100?'over':p>80?'warn':''}"><i style="width:${Math.min(100,p)}%"></i></div>`; };
+  const rows = S.cats.map(c=>{ const sp=st.byCat[c.id]||0;
+    return `<div class="catrow" data-act="editcat" data-id="${c.id}"><div class="row between"><span>${c.emoji} ${esc(c.name)}</span>
+      <span class="small">${money(sp)}${c.limit?` <span class="muted">/ ${money(c.limit)}</span>`:' <span class="muted">· без лимита</span>'}</span></div>${bar(sp,c.limit)}
+      ${c.limit&&sp>c.limit?`<div class="small" style="color:var(--danger)">Перерасход ${money(sp-c.limit)}</div>`:''}</div>`; }).join('');
+  return monthNav() + `
+  <div class="card">
+    <div class="muted small">Лимиты на месяц</div>
+    <div class="big">${totalLimit?money(left):'—'}</div>
+    <div class="muted small">${totalLimit?`осталось из ${money(totalLimit)}${isNow&&left>0?` · ≈ ${money(left/daysLeft)} в день до конца месяца`:''}`:'Нажмите на категорию, чтобы задать лимит'}</div>
+    ${totalLimit?bar(spentLimited,totalLimit):''}
+  </div>
+  <div class="card">${rows}
+    ${st.byCat._none?`<div class="catrow" data-act="gouncat"><div class="row between"><span>❔ Без категории</span><span class="small">${money(st.byCat._none)} <span class="muted">· разобрать ›</span></span></div></div>`:''}
+    <button class="link" style="margin-top:8px" data-act="addcat">+ Категория</button>
+  </div>`;
+}
+function viewGoal(){
+  const g=S.goal, gs=goalStats();
+  const deps=[...g.deposits].sort((a,b)=>b.date.localeCompare(a.date));
+  const onTrack = g.monthly>=gs.needPerMonth-0.5;
+  return `
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">🎯 ${esc(g.name)}</h2><button class="link small" data-act="editgoal">Настроить</button></div>
+    <div class="big" style="margin-top:8px">${money(gs.saved)}</div>
+    <div class="muted small">из ${money(g.target)} · ${gs.pct.toFixed(0)}%</div>
+    <div class="bar" style="height:12px"><i style="width:${gs.pct}%"></i></div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="stat"><div class="lbl">Осталось</div><div class="val">${money(gs.remaining)}</div></div>
+      <div class="stat"><div class="lbl">Срок</div><div class="val">${monthLabel(g.deadline)}</div></div>
+      <div class="stat"><div class="lbl">Нужно в месяц</div><div class="val" style="color:${onTrack?'var(--ok)':'var(--warn)'}">${money(gs.needPerMonth)}</div></div>
+      <div class="stat"><div class="lbl">При ${money(g.monthly)}/мес</div><div class="val">${gs.remaining<=0?'Готово 🎉':(gs.eta?monthLabel(gs.eta):'—')}</div></div>
+    </div>
+    <div class="small muted" style="margin-top:8px">${gs.remaining<=0?'Цель достигнута.':onTrack?'Успеваете к сроку только с ежемесячными взносами.':'Только ежемесячных взносов не хватит. Нужны премии или разовые суммы.'}</div>
+  </div>
+  <div class="card">
+    <h2>Отложить</h2>
+    <div class="row"><input id="dAmt" inputmode="decimal" placeholder="Сумма" value="${g.monthly||''}"><input id="dDate" type="date" value="${todayISO()}" style="max-width:150px"></div>
+    <input id="dNote" placeholder="Комментарий (например, «Премия Q1»)" style="margin-top:8px">
+    <button class="primary full" style="margin-top:10px" data-act="deposit">Добавить в копилку</button>
+  </div>
+  <div class="card"><h2>История</h2>
+    ${deps.length?deps.map(d=>`<div class="tx"><div class="ic">💰</div><div class="main"><div class="t1">${esc(d.note||'Взнос')}</div><div class="t2">${dayLabel(d.date)}</div></div>
+      <div class="amt ${d.amount<0?'':'inc'}">${d.amount<0?'−':'+'}${money(Math.abs(d.amount))}</div><button class="danger" data-act="deldep" data-id="${d.id}">✕</button></div>`).join(''):'<div class="empty">Взносов пока нет</div>'}
+  </div>`;
+}
+function viewMore(){
+  const used = new Blob([localStorage.getItem(KEY)||'']).size;
+  return `
+  <div class="card"><h2>Импорт выписки (CSV)</h2>
+    <div class="small muted">Выгрузите выписку из интернет-банка в формате CSV и выберите файл. Повторяющиеся операции пропускаются автоматически.</div>
+    <button class="primary full" style="margin-top:10px" data-act="pickcsv">Выбрать CSV-файл</button>
+    <div id="csvBox"></div>
+  </div>
+  <div class="card"><h2>Резервная копия</h2>
+    <div class="small muted">Данные живут только в этом браузере на телефоне. Раз в месяц сохраняйте копию в «Файлы» или iCloud Drive.${S.lastBackup?` Последняя копия: ${new Date(S.lastBackup).toLocaleDateString('ru-RU')}.`:''}</div>
+    <div class="grid2" style="margin-top:10px"><button data-act="backup">Сохранить копию</button><button data-act="restore">Восстановить</button></div>
+    <button class="full" style="margin-top:10px" data-act="exportcsv">Экспорт операций в CSV</button>
+  </div>
+  <div class="card"><h2>Правила автокатегорий</h2>
+    ${S.rules.length?S.rules.map((r,i)=>`<div class="row between catrow"><span>«${esc(r.kw)}» → ${esc(catById(r.cat)?.name||'?')}</span><button class="danger" data-act="delrule" data-i="${i}">✕</button></div>`).join(''):'<div class="small muted">Пока нет. Правило создаётся, когда вы назначаете категорию операции из банка.</div>'}
+  </div>
+  <div class="card"><h2>Хранилище</h2>
+    <div class="small muted">Операций: ${S.tx.length} · занято ≈ ${(used/1024).toFixed(0)} КБ · <span id="persist">проверка…</span></div>
+    <button class="danger" style="margin-top:8px;padding-left:0" data-act="wipe">Удалить все данные</button>
+  </div>`;
+}
+
+/* ================== Диалоги ================== */
+let dlgSubmit=null;
+function openDlg(html, onSubmit){
+  $('#dlgForm').innerHTML = html;
+  dlgSubmit = onSubmit;
+  $('#dlg').showModal();
+}
+$('#dlgForm').addEventListener('submit', e=>{
+  const v = e.submitter?.value;
+  if (v==='cancel') return;
+  if (dlgSubmit){ const r = dlgSubmit(v); if (r===false){ e.preventDefault(); return; } }
+  save(); render();
+});
+const dlgBtns = (extra='') => `<div class="row" style="margin-top:14px">${extra}<span style="flex:1"></span><button value="cancel" formnovalidate>Отмена</button><button class="primary" value="ok">Сохранить</button></div>`;
+const catOptions = sel => `<option value="">❔ Без категории</option>` + S.cats.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
+
+function editTx(id){
+  const t = S.tx.find(x=>x.id===id); if(!t) return;
+  const kw = (t.note||'').toLowerCase().split(/\s+/).slice(0,2).join(' ');
+  openDlg(`<h2>Операция</h2>
+    <label>Сумма</label><input name="amt" inputmode="decimal" value="${String(t.amount).replace('.',',')}">
+    <label>Тип</label><select name="type"><option value="exp" ${t.type==='exp'?'selected':''}>Расход</option><option value="inc" ${t.type==='inc'?'selected':''}>Доход</option></select>
+    <label>Категория</label><select name="cat">${catOptions(t.cat)}</select>
+    <label>Комментарий</label><input name="note" value="${esc(t.note)}">
+    <label>Дата</label><input name="date" type="date" value="${t.date}">
+    ${t.note?`<label><input type="checkbox" name="mkrule" style="width:auto"> Запомнить: если описание содержит…</label><input name="kw" value="${esc(kw)}">`:''}
+    ${dlgBtns('<button class="danger" value="del" formnovalidate>Удалить</button>')}`,
+  v=>{
+    const f=$('#dlgForm');
+    if (v==='del'){ if(confirm('Удалить операцию?')) S.tx=S.tx.filter(x=>x.id!==id); return; }
+    const amt=parseAmount(f.amt.value); if(!(amt>0)){ alert('Введите сумму'); return false; }
+    t.amount=r2(amt); t.type=f.type.value; t.cat=f.cat.value||null; t.note=f.note.value.trim(); t.date=f.date.value||t.date;
+    if (f.mkrule?.checked && f.kw.value.trim() && t.cat){
+      const k=f.kw.value.trim().toLowerCase();
+      S.rules = S.rules.filter(r=>r.kw!==k); S.rules.push({kw:k, cat:t.cat});
+      for (const x of S.tx) if (!x.cat && x.type==='exp' && (x.note||'').toLowerCase().includes(k)) x.cat=t.cat;
+    }
+  });
+}
+function editCat(id){
+  const c = id ? catById(id) : {id:null,name:'',emoji:'🏷️',limit:0};
+  openDlg(`<h2>${id?'Категория':'Новая категория'}</h2>
+    <div class="row"><div style="width:70px"><label>Иконка</label><input name="emoji" value="${esc(c.emoji)}" maxlength="4"></div>
+    <div style="flex:1"><label>Название</label><input name="name" value="${esc(c.name)}" required></div></div>
+    <label>Лимит в месяц, € (0 — без лимита)</label><input name="limit" inputmode="decimal" value="${c.limit||0}">
+    ${dlgBtns(id?'<button class="danger" value="del" formnovalidate>Удалить</button>':'')}`,
+  v=>{
+    const f=$('#dlgForm');
+    if (v==='del'){ if(!confirm('Удалить категорию? Операции останутся без категории.')) return;
+      S.cats=S.cats.filter(x=>x.id!==id); S.tx.forEach(t=>{if(t.cat===id)t.cat=null}); S.rules=S.rules.filter(r=>r.cat!==id); return; }
+    const lim=parseAmount(f.limit.value);
+    if (!f.name.value.trim()) return false;
+    if (id){ c.name=f.name.value.trim(); c.emoji=f.emoji.value.trim()||'🏷️'; c.limit=lim>0?r2(lim):0; }
+    else S.cats.push({id:uid(), name:f.name.value.trim(), emoji:f.emoji.value.trim()||'🏷️', limit:lim>0?r2(lim):0});
+  });
+}
+function editGoal(){
+  const g=S.goal;
+  openDlg(`<h2>Цель накоплений</h2>
+    <label>Название</label><input name="name" value="${esc(g.name)}">
+    <label>Целевая сумма, €</label><input name="target" inputmode="decimal" value="${g.target}">
+    <label>Уже накоплено до начала учёта, €</label><input name="start" inputmode="decimal" value="${g.start||0}">
+    <label>Плановый взнос в месяц, €</label><input name="monthly" inputmode="decimal" value="${g.monthly}">
+    <label>Срок</label><input name="deadline" type="month" value="${g.deadline}">
+    ${dlgBtns()}`,
+  ()=>{ const f=$('#dlgForm');
+    g.name=f.name.value.trim()||'Цель'; g.target=r2(parseAmount(f.target.value)||0); g.start=r2(parseAmount(f.start.value)||0);
+    g.monthly=r2(parseAmount(f.monthly.value)||0); if(/^\d{4}-\d{2}$/.test(f.deadline.value)) g.deadline=f.deadline.value; });
+}
+
+/* ================== CSV ================== */
+function detectDelim(line){
+  const cands=[';',',','\t']; let best=';',bc=-1;
+  for (const d of cands){ let n=0,q=false; for (const ch of line){ if(ch==='"')q=!q; else if(ch===d&&!q)n++; } if(n>bc){bc=n;best=d;} }
+  return best;
+}
+function parseCSV(text, delim){
+  const rows=[]; let row=[], cell='', q=false;
+  for (let i=0;i<text.length;i++){
+    const ch=text[i];
+    if (q){ if(ch==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if (ch==='"') q=true;
+    else if (ch===delim){ row.push(cell); cell=''; }
+    else if (ch==='\n' || ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cell); cell=''; if(row.some(c=>c.trim()!=='')) rows.push(row); row=[]; }
+    else cell+=ch;
+  }
+  row.push(cell); if(row.some(c=>c.trim()!=='')) rows.push(row);
+  return rows;
+}
+async function readFileText(file){
+  const buf = await file.arrayBuffer();
+  let text;
+  try { text = new TextDecoder('utf-8',{fatal:true}).decode(buf); }
+  catch(e){ try { text = new TextDecoder('windows-1257').decode(buf); } catch(e2){ text = new TextDecoder('windows-1252').decode(buf); } }
+  return text.replace(/^﻿/,'');
+}
+function guessCol(headers, patterns){
+  const i = headers.findIndex(h=>patterns.some(p=>p.test(h)));
+  return i;
+}
+async function onCsvFile(file){
+  const text = await readFileText(file);
+  const firstLine = text.split(/\r?\n/)[0]||'';
+  const delim = S.csvMap?.delim && firstLine.includes(S.csvMap.delim) ? S.csvMap.delim : detectDelim(firstLine);
+  const rows = parseCSV(text, delim);
+  if (rows.length<2){ alert('В файле не нашлось строк'); return; }
+  const headers = rows[0].map(h=>h.trim());
+  const sig = headers.join('|');
+  const saved = S.csvMap && S.csvMap.sig===sig ? S.csvMap : null;
+  const H = headers.map(h=>h.toLowerCase());
+  const map = saved || {
+    date: guessCol(H,[/kuupäev/,/^date/,/дата/,/booking date/,/transaction date/]),
+    amount: guessCol(H,[/^summa/,/^amount/,/сумма/,/summa/]),
+    desc: guessCol(H,[/selgitus/,/details/,/description/,/описание/,/назначение/,/explanation/]),
+    party: guessCol(H,[/saaja\/maksja/,/saaja|maksja/,/beneficiary|payer/,/получатель/,/counterparty/,/merchant/]),
+    dc: guessCol(H,[/deebet\/kreedit/,/debit\/credit/,/^d\/k$/,/^d\/c$/,/дебет/]),
+  };
+  UI.csv = {rows, headers, delim, sig, map, hasHeader:true};
+  renderCsvBox();
+}
+function csvTransform(){
+  const {rows, map, hasHeader} = UI.csv;
+  const body = hasHeader ? rows.slice(1) : rows;
+  const out=[]; let skipped=0;
+  const SKIP=/algsaldo|lõppsaldo|käive|opening balance|closing balance|turnover|начальн.*остат|конечн.*остат|оборот/i;
+  for (const r of body){
+    const date=parseDate(r[map.date]); let amt=parseAmount(r[map.amount]);
+    const desc=[map.party>=0?r[map.party]:'', map.desc>=0?r[map.desc]:''].map(s=>(s||'').trim()).filter(Boolean).join(' — ');
+    if (!date || !isFinite(amt) || amt===0 || SKIP.test(desc)){ skipped++; continue; }
+    let type;
+    if (map.dc>=0){ const v=(r[map.dc]||'').trim().toUpperCase(); type = /^(D|DEB|ДЕБ)/.test(v) ? 'exp' : /^(K|C|KR|CR|КРЕД)/.test(v) ? 'inc' : (amt<0?'exp':'inc'); }
+    else type = amt<0 ? 'exp' : 'inc';
+    amt = r2(Math.abs(amt));
+    const hash = `${date}|${amt}|${type}|${desc.toLowerCase()}`;
+    out.push({date, amount:amt, type, note:desc.slice(0,140), hash});
+  }
+  return {out, skipped};
+}
+function renderCsvBox(){
+  const box=$('#csvBox'); if(!box||!UI.csv) return;
+  const {headers, map} = UI.csv;
+  const sel=(k,label,opt)=>`<label>${label}</label><select data-map="${k}">${opt?'<option value="-1">— нет —</option>':''}${headers.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h||('Колонка '+(i+1)))}</option>`).join('')}</select>`;
+  let prev='', count=0, dup=0, skipped=0;
+  if (map.date>=0 && map.amount>=0){
+    const res=csvTransform(); skipped=res.skipped;
+    const have=new Set(S.tx.map(t=>t.hash).filter(Boolean));
+    const fresh=res.out.filter(t=>!have.has(t.hash)); count=fresh.length; dup=res.out.length-fresh.length;
+    UI.csv.fresh=fresh;
+    prev=`<table class="prev" style="margin-top:10px">${res.out.slice(0,6).map(t=>`<tr><td>${t.date}</td><td>${esc(t.note)}</td><td style="white-space:nowrap" class="${t.type==='inc'?'inc':''}">${t.type==='inc'?'+':'−'}${money(t.amount)}</td></tr>`).join('')}</table>`;
+  }
+  box.innerHTML = `<div style="margin-top:12px">
+    ${sel('date','Колонка с датой')}${sel('amount','Колонка с суммой')}${sel('party','Получатель / плательщик',true)}${sel('desc','Описание',true)}${sel('dc','Признак дебет/кредит (если сумма без минуса)',true)}
+    ${prev}
+    <div class="small muted" style="margin-top:8px">Новых: ${count} · дубликатов: ${dup} · пропущено служебных/пустых: ${skipped}</div>
+    <button class="primary full" style="margin-top:10px" data-act="doimport" ${count?'':'disabled'}>Импортировать ${count}</button>
+  </div>`;
+  box.querySelectorAll('select[data-map]').forEach(s=>s.onchange=()=>{ UI.csv.map[s.dataset.map]=Number(s.value); renderCsvBox(); });
+  box.querySelector('[data-act="doimport"]').onclick=()=>{
+    const now=Date.now();
+    let auto=0;
+    for (const t of UI.csv.fresh){
+      let cat=null;
+      if (t.type==='exp'){ const n=t.note.toLowerCase(); const r=S.rules.find(r=>n.includes(r.kw)); if(r){cat=r.cat;auto++;} }
+      S.tx.push({id:uid(), ts:now, src:'csv', cat, ...t});
+    }
+    S.csvMap = {...UI.csv.map, sig:UI.csv.sig, delim:UI.csv.delim};
+    const n=UI.csv.fresh.length; UI.csv=null; save();
+    alert(`Импортировано: ${n}. Категория по правилам: ${auto}. Остальные можно разобрать на вкладке «Траты» → «Без категории».`);
+    render();
+  };
+}
+
+/* ================== Резервные копии ================== */
+async function shareOrDownload(name, text, mime){
+  const file = new File([text], name, {type:mime});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file], title:name}); return true; } catch(e){ if(e.name==='AbortError') return false; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 1000); return true;
+}
+async function backup(){
+  const ok = await shareOrDownload(`kopilka-${todayISO()}.json`, JSON.stringify(S), 'application/json');
+  if (ok){ S.lastBackup=Date.now(); save(); render(); }
+}
+async function restore(file){
+  try{
+    const data = JSON.parse(await readFileText(file));
+    if (!data || !Array.isArray(data.tx) || !Array.isArray(data.cats)) throw new Error('не похоже на копию Копилки');
+    if (!confirm(`Заменить текущие данные копией (${data.tx.length} операций)?`)) return;
+    S = Object.assign(defaults(), data); save(); render(); alert('Восстановлено');
+  } catch(e){ alert('Ошибка: '+e.message); }
+}
+function exportCsv(){
+  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const lines=[['Дата','Тип','Сумма','Категория','Комментарий'].join(';')];
+  for (const t of [...S.tx].sort((a,b)=>a.date.localeCompare(b.date)))
+    lines.push([t.date, t.type==='inc'?'Доход':'Расход', String(t.amount).replace('.',','), q(catById(t.cat)?.name||''), q(t.note)].join(';'));
+  shareOrDownload(`kopilka-operacii-${todayISO()}.csv`, '﻿'+lines.join('\n'), 'text/csv');
+}
+
+/* ================== События ================== */
+function bind(){
+  document.querySelectorAll('#app [data-act]').forEach(el=>el.onclick=e=>act(el.dataset.act, el, e));
+  const qa=$('#qAmt'); if(qa) qa.addEventListener('keydown', e=>{ if(e.key==='Enter') act('add'); });
+  const p=$('#persist');
+  if (p){ if(navigator.storage?.persisted) navigator.storage.persisted().then(v=>p.textContent=v?'хранилище защищено от очистки':'не защищено (добавьте на экран «Домой»)'); else p.textContent='—'; }
+  if (UI.tab==='more' && UI.csv) renderCsvBox();
+}
+function act(a, el){
+  switch(a){
+    case 'mprev': UI.month=shiftMonth(UI.month,-1); render(); break;
+    case 'mnext': UI.month=shiftMonth(UI.month,1); render(); break;
+    case 'type': UI.type=el.dataset.v; render(); break;
+    case 'pickcat': UI.cat = UI.cat===el.dataset.id ? null : el.dataset.id;
+      document.querySelectorAll('[data-act="pickcat"]').forEach(c=>c.classList.toggle('on', c.dataset.id===UI.cat)); break;
+    case 'add': {
+      const amt=parseAmount($('#qAmt').value);
+      if (!(amt>0)){ $('#qAmt').focus(); return; }
+      const date=$('#qDate').value||todayISO();
+      S.tx.push({id:uid(), ts:Date.now(), src:'manual', date, amount:r2(amt), type:UI.type, cat:UI.type==='exp'?UI.cat:null, note:$('#qNote').value.trim()});
+      save(); UI.month=monthOf(date); UI.cat=null; render(); break; }
+    case 'edittx': editTx(el.dataset.id); break;
+    case 'uncat': UI.onlyUncat=!UI.onlyUncat; render(); break;
+    case 'gouncat': UI.tab='tx'; UI.onlyUncat=true; render(); break;
+    case 'editcat': editCat(el.dataset.id); break;
+    case 'addcat': editCat(null); break;
+    case 'editgoal': editGoal(); break;
+    case 'deposit': {
+      const amt=parseAmount($('#dAmt').value); if(!amt){ $('#dAmt').focus(); return; }
+      S.goal.deposits.push({id:uid(), date:$('#dDate').value||todayISO(), amount:r2(amt), note:$('#dNote').value.trim()});
+      save(); render(); break; }
+    case 'deldep': if(confirm('Удалить взнос?')){ S.goal.deposits=S.goal.deposits.filter(d=>d.id!==el.dataset.id); save(); render(); } break;
+    case 'pickcsv': $('#fileCsv').click(); break;
+    case 'backup': backup(); break;
+    case 'restore': $('#fileJson').click(); break;
+    case 'exportcsv': exportCsv(); break;
+    case 'delrule': S.rules.splice(Number(el.dataset.i),1); save(); render(); break;
+    case 'wipe': if(confirm('Удалить ВСЕ данные? Это нельзя отменить.') && confirm('Точно? Сначала лучше сохранить копию.')){ S=defaults(); save(); render(); } break;
+  }
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ UI.tab=b.dataset.tab; if(UI.tab!=='tx') UI.onlyUncat=false; render(); window.scrollTo(0,0); });
+$('#fileCsv').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) onCsvFile(f).catch(err=>alert('Не удалось прочитать файл: '+err.message)); };
+$('#fileJson').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) restore(f); };
+
+/* ================== Старт ================== */
+if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
