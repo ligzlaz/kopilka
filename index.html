@@ -27,6 +27,10 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-s
    Так панель не прыгает на iOS при смене вкладок с разной высотой контента. */
 html,body{height:100%;overflow:hidden}
 body{height:100dvh;display:flex;flex-direction:column}
+/* iOS-приложение с экрана «Домой» + black-translucent: 100dvh и bottom:0 короче экрана
+   на высоту статус-бара (WebKit bug 236445), а 100vh в этом режиме — ровно весь экран. */
+@media (display-mode: standalone){ body{height:100vh} }
+html.standalone body{height:100vh}
 #app{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:calc(env(safe-area-inset-top) + 8px) 12px 16px}
 h2{font-size:17px;margin:0 0 10px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -100,6 +104,7 @@ table.prev td{padding:4px;border-bottom:1px solid var(--line);vertical-align:top
 
 <script>
 'use strict';
+if (navigator.standalone) document.documentElement.classList.add('standalone');
 /* ================== Хранилище (только localStorage на устройстве) ================== */
 const KEY = 'kopilka.v1';
 const DEF_CATS = [
