@@ -87,7 +87,7 @@ table.prev td{padding:4px;border-bottom:1px solid var(--line);vertical-align:top
 <nav class="tabs" id="tabs">
   <button data-tab="tx"><span>🧾</span>Траты</button>
   <button data-tab="budget"><span>📊</span>Бюджет</button>
-  <button data-tab="goal"><span>🎯</span>Цель</button>
+  <button data-tab="goal"><span>🎯</span>Цели</button>
   <button data-tab="more"><span>⚙️</span>Ещё</button>
 </nav>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
@@ -107,13 +107,19 @@ const DEF_CATS = [
 function defaults(){
   return {
     v:1, tx:[], cats:DEF_CATS.map(c=>({...c})), rules:[],
-    goal:{name:'Переезд', target:15000, start:0, monthly:450, deadline:'2027-09', deposits:[]},
+    goals:[newGoal({id:'move', name:'Переезд', emoji:'✈️', target:15000, monthly:450, deadline:'2027-09'})],
     csvMap:null, lastBackup:null
   };
 }
-let S;
-try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
-catch(e){ S = defaults(); }
+function newGoal(o={}){
+  return Object.assign({id:uid(), name:'Новая цель', emoji:'🎯', target:1000, start:0, monthly:0, deadline:shiftMonth(monthOf(todayISO()),12), deposits:[]}, o);
+}
+// v1 хранил одну цель в S.goal — переносим её в список S.goals
+function migrate(s){
+  if (s.goal){ s.goals = [newGoal({id:'move', emoji:'✈️', ...s.goal, deposits:s.goal.deposits||[]})]; delete s.goal; }
+  if (!Array.isArray(s.goals)) s.goals = [];
+  return s;
+}
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch(e){ alert('Не удалось сохранить данные: ' + e.message); }
@@ -157,7 +163,10 @@ function parseDate(s){
 }
 
 /* ================== Состояние UI ================== */
-const UI = { tab:'tx', month:monthOf(todayISO()), type:'exp', cat:null, onlyUncat:false, csv:null };
+let S;
+try { S = migrate(Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {})); }
+catch(e){ S = defaults(); }
+const UI = { tab:'tx', month:monthOf(todayISO()), type:'exp', cat:null, onlyUncat:false, csv:null, goal:null };
 
 /* ================== Расчёты ================== */
 function monthStats(ym){
@@ -165,11 +174,11 @@ function monthStats(ym){
   for (const t of S.tx){ if (monthOf(t.date)!==ym) continue;
     if (t.type==='inc') income+=t.amount;
     else { spent+=t.amount; const k=t.cat||'_none'; byCat[k]=(byCat[k]||0)+t.amount; if(!t.cat) uncat++; } }
-  const saved = S.goal.deposits.filter(d=>monthOf(d.date)===ym).reduce((a,d)=>a+d.amount,0);
+  const saved = S.goals.flatMap(g=>g.deposits).filter(d=>monthOf(d.date)===ym).reduce((a,d)=>a+d.amount,0);
   return {spent:r2(spent), income:r2(income), saved:r2(saved), free:r2(income-spent-saved), byCat, uncat};
 }
-function goalStats(){
-  const g=S.goal, saved=r2((+g.start||0)+g.deposits.reduce((a,d)=>a+d.amount,0));
+function goalStats(g){
+  const saved=r2((+g.start||0)+g.deposits.reduce((a,d)=>a+d.amount,0));
   const remaining=Math.max(0,r2(g.target-saved));
   const nowM=monthOf(todayISO());
   const monthsLeft=Math.max(1, monthsBetween(nowM, g.deadline)+1);
@@ -262,16 +271,46 @@ function viewBudget(){
     <button class="link" style="margin-top:8px" data-act="addcat">+ Категория</button>
   </div>`;
 }
+const goalById = id => S.goals.find(g=>g.id===id);
+function goalBar(pct, h=10){ return `<div class="bar" style="height:${h}px"><i style="width:${pct}%"></i></div>`; }
 function viewGoal(){
-  const g=S.goal, gs=goalStats();
-  const deps=[...g.deposits].sort((a,b)=>b.date.localeCompare(a.date));
-  const onTrack = g.monthly>=gs.needPerMonth-0.5;
+  const g = UI.goal && goalById(UI.goal);
+  return g ? viewGoalDetail(g) : viewGoals();
+}
+function viewGoals(){
+  const all = S.goals.map(g=>({g, st:goalStats(g)}));
+  const total = all.reduce((a,x)=>a+x.st.saved,0), target = all.reduce((a,x)=>a+x.g.target,0);
+  const monthly = S.goals.reduce((a,g)=>a+(+g.monthly||0),0);
+  const thisM = monthStats(monthOf(todayISO())).saved;
   return `
   <div class="card">
-    <div class="row between"><h2 style="margin:0">🎯 ${esc(g.name)}</h2><button class="link small" data-act="editgoal">Настроить</button></div>
+    <div class="muted small">Всего накоплено</div>
+    <div class="big">${money(total)}</div>
+    <div class="muted small">${target?`из ${money(target)} по всем целям`:'Целей пока нет'}${monthly?` · план ${money(monthly)}/мес`:''}</div>
+    ${target?goalBar(Math.min(100,total/target*100),12):''}
+    <div class="small muted" style="margin-top:8px">В этом месяце отложено: ${money(thisM)}${monthly?` из ${money(monthly)}`:''}</div>
+  </div>
+  <div class="card">
+    ${all.length?all.map(({g,st})=>{ const onTrack=(+g.monthly||0)>=st.needPerMonth-0.5;
+      return `<div class="catrow" data-act="opengoal" data-id="${g.id}">
+        <div class="row between"><span>${esc(g.emoji||'🎯')} ${esc(g.name)}</span><span class="small">${money(st.saved)} <span class="muted">/ ${money(g.target)}</span></span></div>
+        ${goalBar(st.pct)}
+        <div class="small muted" style="margin-top:4px">${st.remaining<=0?'Готово 🎉':`срок: ${monthLabel(g.deadline).toLowerCase()} · нужно <span style="color:${onTrack?'var(--ok)':'var(--warn)'}">${money(st.needPerMonth)}/мес</span>`}</div>
+      </div>`; }).join(''):'<div class="empty">Добавьте первую цель</div>'}
+    <button class="link" style="margin-top:8px" data-act="addgoal">+ Новая цель</button>
+  </div>`;
+}
+function viewGoalDetail(g){
+  const gs=goalStats(g);
+  const deps=[...g.deposits].sort((a,b)=>b.date.localeCompare(a.date));
+  const onTrack = (+g.monthly||0)>=gs.needPerMonth-0.5;
+  return `
+  <button class="link" style="margin:0 0 6px;padding-left:0" data-act="goalsback">‹ Все цели</button>
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">${esc(g.emoji||'🎯')} ${esc(g.name)}</h2><button class="link small" data-act="editgoal" data-id="${g.id}">Настроить</button></div>
     <div class="big" style="margin-top:8px">${money(gs.saved)}</div>
     <div class="muted small">из ${money(g.target)} · ${gs.pct.toFixed(0)}%</div>
-    <div class="bar" style="height:12px"><i style="width:${gs.pct}%"></i></div>
+    ${goalBar(gs.pct,12)}
     <div class="grid2" style="margin-top:12px">
       <div class="stat"><div class="lbl">Осталось</div><div class="val">${money(gs.remaining)}</div></div>
       <div class="stat"><div class="lbl">Срок</div><div class="val">${monthLabel(g.deadline)}</div></div>
@@ -282,12 +321,12 @@ function viewGoal(){
   </div>
   <div class="card">
     <h2>Отложить</h2>
-    <div class="row"><input id="dAmt" inputmode="decimal" placeholder="Сумма" value="${g.monthly||''}"><input id="dDate" type="date" value="${todayISO()}" style="max-width:150px"></div>
+    <div class="row"><input id="dAmt" inputmode="decimal" placeholder="Сумма (минус — снять)" value="${g.monthly||''}"><input id="dDate" type="date" value="${todayISO()}" style="max-width:150px"></div>
     <input id="dNote" placeholder="Комментарий (например, «Премия Q1»)" style="margin-top:8px">
     <button class="primary full" style="margin-top:10px" data-act="deposit">Добавить в копилку</button>
   </div>
   <div class="card"><h2>История</h2>
-    ${deps.length?deps.map(d=>`<div class="tx"><div class="ic">💰</div><div class="main"><div class="t1">${esc(d.note||'Взнос')}</div><div class="t2">${dayLabel(d.date)}</div></div>
+    ${deps.length?deps.map(d=>`<div class="tx"><div class="ic">💰</div><div class="main"><div class="t1">${esc(d.note||(d.amount<0?'Снятие':'Взнос'))}</div><div class="t2">${dayLabel(d.date)}</div></div>
       <div class="amt ${d.amount<0?'':'inc'}">${d.amount<0?'−':'+'}${money(Math.abs(d.amount))}</div><button class="danger" data-act="deldep" data-id="${d.id}">✕</button></div>`).join(''):'<div class="empty">Взносов пока нет</div>'}
   </div>`;
 }
@@ -369,18 +408,25 @@ function editCat(id){
     else S.cats.push({id:uid(), name:f.name.value.trim(), emoji:f.emoji.value.trim()||'🏷️', limit:lim>0?r2(lim):0});
   });
 }
-function editGoal(){
-  const g=S.goal;
-  openDlg(`<h2>Цель накоплений</h2>
-    <label>Название</label><input name="name" value="${esc(g.name)}">
+function editGoal(id){
+  const isNew=!id, g = isNew ? newGoal() : goalById(id); if(!g) return;
+  openDlg(`<h2>${isNew?'Новая цель':'Цель накоплений'}</h2>
+    <div class="row"><div style="width:70px"><label>Иконка</label><input name="emoji" value="${esc(g.emoji||'🎯')}" maxlength="4"></div>
+    <div style="flex:1"><label>Название</label><input name="name" value="${isNew?'':esc(g.name)}" placeholder="Например, Подушка" required></div></div>
     <label>Целевая сумма, €</label><input name="target" inputmode="decimal" value="${g.target}">
     <label>Уже накоплено до начала учёта, €</label><input name="start" inputmode="decimal" value="${g.start||0}">
-    <label>Плановый взнос в месяц, €</label><input name="monthly" inputmode="decimal" value="${g.monthly}">
+    <label>Плановый взнос в месяц, €</label><input name="monthly" inputmode="decimal" value="${g.monthly||0}">
     <label>Срок</label><input name="deadline" type="month" value="${g.deadline}">
-    ${dlgBtns()}`,
-  ()=>{ const f=$('#dlgForm');
-    g.name=f.name.value.trim()||'Цель'; g.target=r2(parseAmount(f.target.value)||0); g.start=r2(parseAmount(f.start.value)||0);
-    g.monthly=r2(parseAmount(f.monthly.value)||0); if(/^\d{4}-\d{2}$/.test(f.deadline.value)) g.deadline=f.deadline.value; });
+    ${dlgBtns(isNew?'':'<button class="danger" value="del" formnovalidate>Удалить</button>')}`,
+  v=>{ const f=$('#dlgForm');
+    if (v==='del'){
+      if (!confirm(`Удалить цель «${g.name}» вместе с историей взносов (${g.deposits.length})?`)) return;
+      S.goals=S.goals.filter(x=>x.id!==id); UI.goal=null; return; }
+    if (!f.name.value.trim()) return false;
+    g.name=f.name.value.trim(); g.emoji=f.emoji.value.trim()||'🎯';
+    g.target=r2(parseAmount(f.target.value)||0); g.start=r2(parseAmount(f.start.value)||0);
+    g.monthly=r2(parseAmount(f.monthly.value)||0); if(/^\d{4}-\d{2}$/.test(f.deadline.value)) g.deadline=f.deadline.value;
+    if (isNew){ S.goals.push(g); UI.goal=g.id; } });
 }
 
 /* ================== CSV ================== */
@@ -503,7 +549,7 @@ async function restore(file){
     const data = JSON.parse(await readFileText(file));
     if (!data || !Array.isArray(data.tx) || !Array.isArray(data.cats)) throw new Error('не похоже на копию Копилки');
     if (!confirm(`Заменить текущие данные копией (${data.tx.length} операций)?`)) return;
-    S = Object.assign(defaults(), data); save(); render(); alert('Восстановлено');
+    S = migrate(Object.assign(defaults(), data)); UI.goal=null; save(); render(); alert('Восстановлено');
   } catch(e){ alert('Ошибка: '+e.message); }
 }
 function exportCsv(){
@@ -540,21 +586,25 @@ function act(a, el){
     case 'gouncat': UI.tab='tx'; UI.onlyUncat=true; render(); break;
     case 'editcat': editCat(el.dataset.id); break;
     case 'addcat': editCat(null); break;
-    case 'editgoal': editGoal(); break;
+    case 'editgoal': editGoal(el.dataset.id); break;
+    case 'addgoal': editGoal(null); break;
+    case 'opengoal': UI.goal=el.dataset.id; render(); window.scrollTo(0,0); break;
+    case 'goalsback': UI.goal=null; render(); break;
     case 'deposit': {
       const amt=parseAmount($('#dAmt').value); if(!amt){ $('#dAmt').focus(); return; }
-      S.goal.deposits.push({id:uid(), date:$('#dDate').value||todayISO(), amount:r2(amt), note:$('#dNote').value.trim()});
+      const g=goalById(UI.goal); if(!g) return;
+      g.deposits.push({id:uid(), date:$('#dDate').value||todayISO(), amount:r2(amt), note:$('#dNote').value.trim()});
       save(); render(); break; }
-    case 'deldep': if(confirm('Удалить взнос?')){ S.goal.deposits=S.goal.deposits.filter(d=>d.id!==el.dataset.id); save(); render(); } break;
+    case 'deldep': { const g=goalById(UI.goal); if(g && confirm('Удалить взнос?')){ g.deposits=g.deposits.filter(d=>d.id!==el.dataset.id); save(); render(); } break; }
     case 'pickcsv': $('#fileCsv').click(); break;
     case 'backup': backup(); break;
     case 'restore': $('#fileJson').click(); break;
     case 'exportcsv': exportCsv(); break;
     case 'delrule': S.rules.splice(Number(el.dataset.i),1); save(); render(); break;
-    case 'wipe': if(confirm('Удалить ВСЕ данные? Это нельзя отменить.') && confirm('Точно? Сначала лучше сохранить копию.')){ S=defaults(); save(); render(); } break;
+    case 'wipe': if(confirm('Удалить ВСЕ данные? Это нельзя отменить.') && confirm('Точно? Сначала лучше сохранить копию.')){ S=defaults(); UI.goal=null; save(); render(); } break;
   }
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ UI.tab=b.dataset.tab; if(UI.tab!=='tx') UI.onlyUncat=false; render(); window.scrollTo(0,0); });
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ if(b.dataset.tab==='goal'&&UI.tab==='goal') UI.goal=null; UI.tab=b.dataset.tab; if(UI.tab!=='tx') UI.onlyUncat=false; render(); window.scrollTo(0,0); });
 $('#fileCsv').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) onCsvFile(f).catch(err=>alert('Не удалось прочитать файл: '+err.message)); };
 $('#fileJson').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) restore(f); };
 
