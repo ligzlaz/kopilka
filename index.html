@@ -23,7 +23,11 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-body{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 84px)}
+/* Каркас: прокручивается только #app, нижняя панель — обычный блок, а не position:fixed.
+   Так панель не прыгает на iOS при смене вкладок с разной высотой контента. */
+html,body{height:100%;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column}
+#app{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:calc(env(safe-area-inset-top) + 8px) 12px 16px}
 h2{font-size:17px;margin:0 0 10px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .row{display:flex;align-items:center;gap:8px}
@@ -70,7 +74,7 @@ button.full{width:100%}
 .monthnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
 .monthnav b{font-size:18px}
 .monthnav button{background:none;font-size:22px;padding:4px 12px;color:var(--accent)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav.tabs{flex:none;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
 nav.tabs button{flex:1;background:none;font-size:11px;color:var(--muted);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button span{font-size:20px}
 nav.tabs button.on{color:var(--accent);font-weight:600}
@@ -588,7 +592,7 @@ function act(a, el){
     case 'addcat': editCat(null); break;
     case 'editgoal': editGoal(el.dataset.id); break;
     case 'addgoal': editGoal(null); break;
-    case 'opengoal': UI.goal=el.dataset.id; render(); window.scrollTo(0,0); break;
+    case 'opengoal': UI.goal=el.dataset.id; render(); $('#app').scrollTop=0; break;
     case 'goalsback': UI.goal=null; render(); break;
     case 'deposit': {
       const amt=parseAmount($('#dAmt').value); if(!amt){ $('#dAmt').focus(); return; }
@@ -604,7 +608,7 @@ function act(a, el){
     case 'wipe': if(confirm('Удалить ВСЕ данные? Это нельзя отменить.') && confirm('Точно? Сначала лучше сохранить копию.')){ S=defaults(); UI.goal=null; save(); render(); } break;
   }
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ if(b.dataset.tab==='goal'&&UI.tab==='goal') UI.goal=null; UI.tab=b.dataset.tab; if(UI.tab!=='tx') UI.onlyUncat=false; render(); window.scrollTo(0,0); });
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ if(b.dataset.tab==='goal'&&UI.tab==='goal') UI.goal=null; UI.tab=b.dataset.tab; if(UI.tab!=='tx') UI.onlyUncat=false; render(); $('#app').scrollTop=0; });
 $('#fileCsv').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) onCsvFile(f).catch(err=>alert('Не удалось прочитать файл: '+err.message)); };
 $('#fileJson').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) restore(f); };
 
